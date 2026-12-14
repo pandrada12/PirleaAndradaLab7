@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Json;
+﻿using System.Net;
+using System.Net.Http.Json;
 using PirleaAndradaLab7.Models;
 
 namespace PirleaAndradaLab7.Data;
@@ -17,11 +18,26 @@ public class RestShopListService : IShopListService
         return await client.GetFromJsonAsync<List<ShopList>>("api/shoplists") ?? [];
     }
 
+    public async Task<List<ShopList>> SearchShopListsAsync(string text)
+    {
+        var encodedText = Uri.EscapeDataString(text ?? string.Empty);
+        return await client.GetFromJsonAsync<List<ShopList>>($"api/shoplists/search?text={encodedText}") ?? [];
+    }
+
     public async Task SaveShopListAsync(ShopList slist)
     {
         HttpResponseMessage response = slist.ID == 0
             ? await client.PostAsJsonAsync("api/shoplists", slist)
             : await client.PutAsJsonAsync($"api/shoplists/{slist.ID}", slist);
+
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            var message = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(
+                string.IsNullOrWhiteSpace(message)
+                    ? "Există deja o listă cu această descriere."
+                    : message.Trim('"'));
+        }
 
         response.EnsureSuccessStatusCode();
     }

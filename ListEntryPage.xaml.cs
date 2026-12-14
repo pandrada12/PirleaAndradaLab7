@@ -6,7 +6,6 @@ namespace PirleaAndradaLab7;
 public partial class ListEntryPage : ContentPage
 {
     readonly IShopListService _shopListService;
-    List<ShopList> _allShopLists = [];
 
     public ListEntryPage(IShopListService shopListService)
     {
@@ -19,8 +18,7 @@ public partial class ListEntryPage : ContentPage
         base.OnAppearing();
         try
         {
-            _allShopLists = await _shopListService.GetShopListsAsync();
-            collectionView.ItemsSource = _allShopLists;
+            collectionView.ItemsSource = await _shopListService.GetShopListsAsync();
         }
         catch (Exception ex)
         {
@@ -48,20 +46,39 @@ public partial class ListEntryPage : ContentPage
         }
     }
 
-    void OnSearchBarTextChanged(object sender, TextChangedEventArgs e)
+    async void OnSearchBarTextChanged(object sender, TextChangedEventArgs e)
     {
-        var searchText = e.NewTextValue?.Trim() ?? string.Empty;
-
-        if (string.IsNullOrEmpty(searchText))
+        try
         {
-            collectionView.ItemsSource = _allShopLists;
+            var searchText = e.NewTextValue?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(searchText))
+            {
+                collectionView.ItemsSource = await _shopListService.GetShopListsAsync();
+            }
+            else
+            {
+                collectionView.ItemsSource = await _shopListService.SearchShopListsAsync(searchText);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            collectionView.ItemsSource = _allShopLists
-                .Where(s => s.Description != null &&
-                            s.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            await DisplayAlert("Error", ex.Message, "OK");
+        }
+    }
+
+    async void OnRefreshing(object sender, EventArgs e)
+    {
+        try
+        {
+            collectionView.ItemsSource = await _shopListService.GetShopListsAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Error", ex.Message, "OK");
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
         }
     }
 }
