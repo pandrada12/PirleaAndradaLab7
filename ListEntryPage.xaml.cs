@@ -1,53 +1,67 @@
 using PirleaAndradaLab7.Data;
 using PirleaAndradaLab7.Models;
+
 namespace PirleaAndradaLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService _shopListService;
+    List<ShopList> _allShopLists = [];
 
-    public ListEntryPage(ShoppingListDatabase database)
+    public ListEntryPage(IShopListService shopListService)
     {
         InitializeComponent();
-        this.database = database;
-    }
-
-    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(e.NewTextValue))
-        {
-            collectionView.ItemsSource = await database.GetShopListsAsync();
-        }
-        else
-        {
-            collectionView.ItemsSource = await database.SearchShopListsAsync(e.NewTextValue);
-        }
+        _shopListService = shopListService;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        collectionView.ItemsSource = await database.GetShopListsAsync();
+        try
+        {
+            _allShopLists = await _shopListService.GetShopListsAsync();
+            collectionView.ItemsSource = _allShopLists;
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Error", ex.Message, "OK");
+        }
     }
 
-    async void OnShopListAddedClicked(object? sender, EventArgs e)
+    async void OnShopListAddedClicked(object sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>
+        await Navigation.PushAsync(new ListPage(_shopListService)
         {
-            ["ShopList"] = new ShopList()
+            BindingContext = new ShopList()
         });
     }
 
-    async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    async void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.CurrentSelection.FirstOrDefault() is not ShopList slist)
-            return;
-
-        collectionView.SelectedItem = null;
-
-        await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>
+        if (e.CurrentSelection.FirstOrDefault() is ShopList selected)
         {
-            ["ShopList"] = slist
-        });
+            ((CollectionView)sender).SelectedItem = null;
+            await Navigation.PushAsync(new ListPage(_shopListService)
+            {
+                BindingContext = selected
+            });
+        }
+    }
+
+    void OnSearchBarTextChanged(object sender, TextChangedEventArgs e)
+    {
+        var searchText = e.NewTextValue?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrEmpty(searchText))
+        {
+            collectionView.ItemsSource = _allShopLists;
+        }
+        else
+        {
+            collectionView.ItemsSource = _allShopLists
+                .Where(s => s.Description != null &&
+                            s.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
     }
 }

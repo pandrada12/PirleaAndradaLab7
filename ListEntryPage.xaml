@@ -12,8 +12,9 @@
 
     <Grid RowDefinitions="Auto,*">
         <SearchBar Placeholder="Search shopping lists..."
-                   TextChanged="OnSearchTextChanged"
-                   Margin="20,10,20,0" />
+           Margin="20,10,20,0"
+           TextChanged="OnSearchBarTextChanged" />
+
 
         <CollectionView Grid.Row="1"
                         x:Name="collectionView"

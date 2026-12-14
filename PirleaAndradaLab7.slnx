@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../ShoppingListAPI/ShoppingListAPI.csproj" Id="c974f63c-4000-4f81-a9ab-f4fd77a301cd" />
   <Project Path="PirleaAndradaLab7.csproj" />
 </Solution>
